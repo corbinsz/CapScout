@@ -88,29 +88,29 @@ Primary holdout on those columns, with a 95% interval from resampling the held-o
 
 ## The shipped holdout
 
-The headline is linear regression on the adopted columns, scored once on the same frozen holdout. Ridge was the fit right after the feature bundle. A later check, with the hyperparameters chosen on the training cells, scored the eligible models once. Equal-city average miss: linear regression $53.63, XGBoost $53.67, ridge $53.95, random forest $54.37, local median rate $84.59. The 2% band goes up to $54.70, so linear regression ships. Three further columns, the log of distance to downtown, guests in a private room, and bathrooms per guest, moved the training-cell error from $56.01 to $55.58 and were not added.
+The headline is linear regression on the adopted columns, scored once on the same frozen holdout. Ridge was the fit right after the place-feature bundle. On those columns, equal-city average miss was linear regression $53.63, XGBoost $53.67, ridge $53.95, random forest $54.37, and the local median rate $84.59. The 2% band went up to $54.70, so linear regression shipped. A training-cell check then added listing words (luxury, a view, water, a renovation) and a few more amenities, plus the capped minimum stay. Equal-city error moved from $55.74 to $54.43, a 2.3% cut, so the bundle was adopted and the holdout was scored once. A dollar target was worse ($66.45 against $55.74). A fold-fit neighbourhood price and a 15-neighbour training price moved the error from $55.74 to $55.23, which is 0.9% and was not adopted. The log of distance to downtown, guests in a private room, and bathrooms per guest had already missed 2% and stayed out.
 
-Counting every home once, R² is 0.571 (0.518 to 0.665), the median error is 23.0% (20.5% to 25.4%), and the average miss is $59.80 ($49.01 to $69.20) against $95.34 for the local median rate. That is 37.3% less error (34.2% to 42.2%). The holdout is 3,648 homes. Seattle's part of the interval resamples only 8 held-out cells.
+Counting every home once, R² is 0.582 (0.524 to 0.679), the median error is 22.8% (20.6% to 24.8%), and the average miss is $59.44 ($48.62 to $68.97) against $95.34 for the local median rate. That is 37.7% less error (34.4% to 42.8%). The holdout is 3,648 homes. Seattle's part of the interval resamples only 8 held-out cells. Seattle's R² on this fit is 0.523, a little lower than the 0.536 from the linear model before these columns, while its average miss is $36.36 rather than $36.41.
 
 | City | R² | Average miss | Median error | Less error than the local median rate |
 | --- | ---: | ---: | ---: | ---: |
-| Every home once | 0.571 | $59.80 | 23.0% | 37.3% |
-| Austin, TX | 0.540 | $70.00 | 25.7% | 37.9% |
-| San Diego, CA | 0.641 | $54.48 | 19.9% | 40.5% |
-| Seattle, WA | 0.536 | $36.41 | 19.8% | 26.3% |
-| Each city once | 0.572 | $53.63 | 21.8% | 36.6% |
+| Every home once | 0.582 | $59.44 | 22.8% | 37.7% |
+| Austin, TX | 0.554 | $69.87 | 25.4% | 38.0% |
+| San Diego, CA | 0.656 | $53.25 | 19.4% | 41.9% |
+| Seattle, WA | 0.523 | $36.36 | 20.5% | 26.4% |
+| Each city once | 0.578 | $53.16 | 21.8% | 37.2% |
 
-Austin's interval is R² 0.484 to 0.671 and a miss of $54.47 to $83.96, on 2,101 homes in 31 cells. San Diego is R² 0.565 to 0.698 and $44.09 to $71.66, on 817 homes in 23 cells. Seattle is R² 0.494 to 0.600 and $31.01 to $42.32, on 730 homes in 8 cells. The measured coverage of the range is 78.4% in Austin, 81.0% in San Diego, and 79.7% in Seattle. Median width is about $147, $107, and $87. The band was not widened after that look.
+Austin's interval is R² 0.494 to 0.686 and a miss of $54.26 to $83.23, on 2,101 homes in 31 cells. San Diego is R² 0.572 to 0.725 and $42.94 to $69.64, on 817 homes in 23 cells. Seattle is R² 0.488 to 0.593 and $31.55 to $41.03, on 730 homes in 8 cells. The measured coverage of the range is 76.7% in Austin, 82.1% in San Diego, and 80.0% in Seattle. Median width is about $148, $101, and $83. The band was not widened after that look.
 
-Counting each city once, the shipped miss is $53.63 against $84.59, which is 36.6% less error (33.7% to 41.7%).
+Counting each city once, the shipped miss is $53.16 against $84.59, which is 37.2% less error (34.5% to 42.3%).
 
-The same linear specification on seeds 19, 29, and 37. These seeds were not used to pick the model. San Diego's R² on one of them is −0.184. The dollar miss on San Diego's three seeds stays between $63.62 and $71.22.
+The same linear specification on seeds 19, 29, and 37. These seeds were not used to pick the model. San Diego's R² on one of them is 0.038. The dollar miss on San Diego's three seeds stays between $61.39 and $70.06.
 
 | City | Primary R² | Other seeds R² | Primary MAE | Other seeds MAE |
 | --- | ---: | ---: | ---: | ---: |
-| Austin, TX | 0.540 | 0.502, 0.452, 0.586 (spread 0.134) | $70.00 | $51.91, $60.83, $47.40 (spread $13.43) |
-| San Diego, CA | 0.641 | 0.683, 0.652, -0.184 (spread 0.867) | $54.48 | $66.38, $71.22, $63.62 (spread $7.60) |
-| Seattle, WA | 0.536 | 0.486, 0.569, 0.497 (spread 0.083) | $36.41 | $39.12, $34.94, $32.01 (spread $7.11) |
+| Austin, TX | 0.554 | 0.533, 0.500, 0.603 (spread 0.103) | $69.87 | $49.87, $59.02, $46.69 (spread $12.32) |
+| San Diego, CA | 0.656 | 0.698, 0.668, 0.038 (spread 0.660) | $53.25 | $65.27, $70.06, $61.39 (spread $8.67) |
+| Seattle, WA | 0.523 | 0.562, 0.584, 0.493 (spread 0.091) | $36.36 | $37.21, $34.80, $32.27 (spread $4.94) |
 
 ## The columns the model was chosen on
 
@@ -157,19 +157,19 @@ The bundle clears 2%, so it is in the shipped model. By city, the bundle's train
 
 ## Where the error sits
 
-On the shipped holdout, the share of homes within 20% of the advertised rate is 44.4% for the linear model and 29.6% for the local median rate. Within 30% the shares are 62.6% and 42.3%. By city, within 20%: Austin 39.9% versus 27.5%, San Diego 50.1% versus 29.9%, Seattle 50.8% versus 35.3%. Within 30%: Austin 58.5% versus 38.3%, San Diego 67.9% versus 43.1%, Seattle 68.5% versus 52.9%.
+On the shipped holdout, the share of homes within 20% of the advertised rate is 44.1% for the linear model and 29.6% for the local median rate. Within 30% the shares are 62.4% and 42.3%. By city, within 20%: Austin 39.7% versus 27.5%, San Diego 51.2% versus 29.9%, Seattle 48.9% versus 35.3%. Within 30%: Austin 57.9% versus 38.3%, San Diego 70.4% versus 43.1%, Seattle 66.6% versus 52.9%.
 
 Error by advertised-price tier, all 3,648 homes. Bias is prediction minus actual, so a negative number is an underprediction.
 
 | Tier | Homes | Advertised rate | Average absolute error | Bias |
 | --- | ---: | --- | ---: | ---: |
 | Lowest quartile | 925 | $27 to $96 | $25 | +$21 |
-| Second quartile | 912 | $97 to $138 | $30 | +$14 |
-| Third quartile | 903 | $139 to $220 | $47 | +$3 |
-| Highest quartile | 908 | $221 to $1,833 | $139 | −$81 |
-| Top 10% | 365 | $368 to $1,833 | $229 | −$163 |
+| Second quartile | 912 | $97 to $138 | $30 | +$15 |
+| Third quartile | 903 | $139 to $220 | $47 | +$6 |
+| Highest quartile | 908 | $221 to $1,833 | $137 | −$72 |
+| Top 10% | 365 | $368 to $1,833 | $225 | −$148 |
 
-The model overpredicts the cheaper homes and underpredicts the expensive ones. The top 10% of homes account for 38.3% of the absolute error. The same pattern shows up in each city: the highest quartile's bias is about −$100 in Austin, −$67 in San Diego, and −$37 in Seattle.
+The model overpredicts the cheaper homes and underpredicts the expensive ones. The top 10% of homes account for 37.9% of the absolute error. The same pattern shows up in each city: the highest quartile's bias is about −$87 in Austin, −$66 in San Diego, and −$37 in Seattle.
 
 Blanking review score, review count, and superhost at test time was measured on the ridge fit, before linear regression replaced it. Letting the imputer fill the training median changed that equal-city average error from $53.95 to $53.83. Austin moved by +$0.28, San Diego by −$0.66, and Seattle by +$0.03. Dropping those three columns and refitting ridge on the training cells only, with the adopted columns otherwise kept, raises the equal-city training-fold error from $56.01 to $56.95, about 1.7% worse. That is not a 2% improvement, so the columns stay. The holdout was not used to make that call, and the check was not repeated for the linear model.
 
@@ -185,12 +185,12 @@ Inside Airbnb has a newer listing file for each city: Austin 2026-09-17, San Die
 
 | City | Snapshot | Homes | R² | Average miss | Median error | Local median miss | Less error |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Austin | 2026-09-17 | 4,794 | 0.290 | $145.10 | 40.4% | $198.70 | 27.0% |
-| San Diego | 2026-09-20 | 3,855 | 0.453 | $133.81 | 32.2% | $196.09 | 31.8% |
-| Seattle | 2026-09-20 | 3,093 | -0.013 | $124.59 | 43.2% | $155.47 | 19.9% |
-| Every home once | | 11,742 | 0.336 | $135.99 | 38.8% | $186.46 | 27.1% |
+| Austin | 2026-09-17 | 4,794 | 0.323 | $140.97 | 39.0% | $198.70 | 29.1% |
+| San Diego | 2026-09-20 | 3,855 | 0.492 | $127.84 | 30.2% | $196.09 | 34.8% |
+| Seattle | 2026-09-20 | 3,093 | -0.007 | $125.00 | 43.7% | $155.47 | 19.6% |
+| Every home once | | 11,742 | 0.368 | $132.45 | 37.5% | $186.46 | 29.0% |
 
-A year later, on homes and hosts the model did not train on, the error is much larger and Seattle's R² is slightly negative. The model still has less average error than the training-set local median rate. Prices moved, and a stale neighbourhood median is a weak baseline. This is not the 0.571 from the frozen holdout.
+A year later, on homes and hosts the model did not train on, the error is much larger and Seattle's R² is slightly negative. The model still has less average error than the training-set local median rate. Prices moved, and a stale neighbourhood median is a weak baseline. This is not the 0.582 from the frozen holdout.
 
 ## Booked nights
 
@@ -226,13 +226,13 @@ San Diego clears the R² half (0.118, and the interval stays above zero) and mis
 
 That is an honest failure of the label more than of the model. A linear model, a forest, and XGBoost all sit within about a night of each other, and all of them sit close to the local median nights. The home's size and amenities do not tell you the review-based nights. The app still shows the number, labeled as a rough estimate, because hiding it would pretend the question was not asked.
 
-Yearly revenue, predicted rate times predicted nights, has holdout R² 0.287, 0.273, and 0.151 on the shipped model, and average misses of about $13,262, $13,984, and $9,170. The grade cuts are the 20th, 40th, 60th, and 80th percentiles of training revenue from that model. On the holdout the letter matched the review-based revenue's letter 33.9% of the time in Austin, 34.5% in San Diego, and 34.7% in Seattle. The grade is a rank of the rough revenue estimate. It is not a profit grade.
+Yearly revenue, predicted rate times predicted nights, has holdout R² 0.255, 0.260, and 0.111 on the shipped model, and average misses of about $13,649, $14,172, and $9,346. The grade cuts are the 20th, 40th, 60th, and 80th percentiles of training revenue from that model. On the holdout the letter matched the review-based revenue's letter 33.3% of the time in Austin, 32.7% in San Diego, and 34.7% in Seattle. The grade is a rank of the rough revenue estimate. It is not a profit grade.
 
 ## What to say, and what not to say
 
-Say that ridge was inside 2% of XGBoost on the columns used for the first choice, that three pre-registered features then cleared a 2% training-cell bar, and that a later check on those columns scored the eligible models once. Linear regression had the lowest equal-city error and is the simplest model inside 2% of it, so that is what ships. On that score, counting every home once, the average error is 37.3% lower than the local median rate and R² is 0.571. Say the test was geographic and frozen first. Say the nights figure is rough and missed a bar that was not moved. Say expensive homes are underpredicted. Say a newer snapshot of new homes and new hosts, scored with this linear model, has pooled R² 0.336 and a median error of 38.8%, and Seattle's R² there is −0.013.
+Say that ridge was inside 2% of XGBoost on the columns used for the first choice, that three pre-registered features then cleared a 2% training-cell bar, and that a later check on those columns scored the eligible models once. Linear regression had the lowest equal-city error and is the simplest model inside 2% of it, so that is what ships. A fixed list of listing words and amenities then cleared a 2% training-cell bar and was scored once. On that score, counting every home once, the average error is 37.7% lower than the local median rate and R² is 0.582. Say the test was geographic and frozen first. Say the nights figure is rough and missed a bar that was not moved. Say expensive homes are underpredicted. Say a newer snapshot of new homes and new hosts, scored with this linear model, has pooled R² 0.368 and a median error of 37.5%, and Seattle's R² there is −0.007.
 
-Do not say the model knows the booked nights. Do not say the range is an 80% promise. Austin's measured coverage on the shipped model is 78.4%. Do not quote San Diego's 0.641 as if the other seeds agreed. On the shipped linear model those seeds run from −0.184 to 0.683. The earlier column list, where San Diego's R² ran from 0.182 to 0.650, is a different score. Do not quote XGBoost's pooled R². Its equal-city error did not beat linear by enough to leave the 2% band, and it was worse in Seattle.
+Do not say the model knows the booked nights. Do not say the range is an 80% promise. Austin's measured coverage on the shipped model is 76.7%. Do not quote San Diego's 0.656 as if the other seeds agreed. On the shipped linear model those seeds run from 0.038 to 0.698. The earlier column list, where San Diego's R² ran from 0.182 to 0.650, is a different score. Do not quote XGBoost's pooled R². Its equal-city error did not beat linear by enough to leave the 2% band, and it was worse in Seattle.
 
 ## A calendar panel for a later label
 

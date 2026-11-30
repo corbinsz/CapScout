@@ -4,7 +4,7 @@
 
 CapScout estimates the nightly rate a home in Austin, San Diego, or Seattle could advertise on Airbnb. It also shows nights booked, yearly revenue, and a letter grade, labeled as rough because that nights model missed a bar set before the test. The grade ranks the rough revenue inside the city. It is not profit. The app runs on your computer.
 
-The rate model is linear regression on the log of the advertised rate. It was tested once on 3,648 homes in map cells the model never trained on.
+The rate model is linear regression on the log of the advertised rate. It was tested once on 3,648 homes in map cells the model never trained on. Listing words such as luxury, a view, or water are in the model. A blank ad uses the typical listing, not a string of zeros.
 
 ## Run it
 
@@ -22,17 +22,17 @@ Quote the first row. The holdout was frozen before the fit: about 20% of 3 km gr
 
 | City | R² | Average miss | Median error | Less error than the local median rate |
 | --- | ---: | ---: | ---: | ---: |
-| Every home once | 0.571 | $59.80 | 23.0% | 37.3% |
-| Austin, TX | 0.540 | $70.00 | 25.7% | 37.9% |
-| San Diego, CA | 0.641 | $54.48 | 19.9% | 40.5% |
-| Seattle, WA | 0.536 | $36.41 | 19.8% | 26.3% |
-| Each city once | 0.572 | $53.63 | 21.8% | 36.6% |
+| Every home once | 0.582 | $59.44 | 22.8% | 37.7% |
+| Austin, TX | 0.554 | $69.87 | 25.4% | 38.0% |
+| San Diego, CA | 0.656 | $53.25 | 19.4% | 41.9% |
+| Seattle, WA | 0.523 | $36.36 | 20.5% | 26.4% |
+| Each city once | 0.578 | $53.16 | 21.8% | 37.2% |
 
-Counting every holdout home once, the miss is $59.80 against $95.34 for the local median rate, which is 37.3% less error. The 95% interval on that gap, from resampling cells inside each city, is 34.2% to 42.2%. R² is 0.571 (0.518 to 0.665). The median error is 23.0% (20.5% to 25.4%). The holdout is 3,648 homes.
+Counting every holdout home once, the miss is $59.44 against $95.34 for the local median rate, which is 37.7% less error. The 95% interval on that gap, from resampling cells inside each city, is 34.4% to 42.8%. R² is 0.582 (0.524 to 0.679). The median error is 22.8% (20.6% to 24.8%). The holdout is 3,648 homes.
 
 ![Predicted nightly rate versus the advertised rate, one panel per city](reports/figures/pred_vs_actual.png)
 
-![An estimate for the default downtown Austin home: $218 a night, next to nearby ads](docs/app-result.png)
+![An estimate, its range, and five nearby ads](docs/app-result.png)
 
 ![What moved that rate, and the rough nights grade underneath](docs/app-drivers.png)
 
@@ -42,26 +42,26 @@ Counting every holdout home once, the miss is $59.80 against $95.34 for the loca
 
 ## Limitations
 
-The rate is the advertised price, not what a guest paid. The top 10% of advertised rates account for 38.3% of the absolute error, and the model underpredicts them. The range in the app covered 78.4% of Austin's holdout, 81.0% of San Diego's, and 79.7% of Seattle's. Those are the measured coverages. Median width is about $147, $107, and $87. The band was built as an 80% range from training residuals and was not widened after that look.
+The rate is the advertised price, not what a guest paid. The top 10% of advertised rates account for 37.9% of the absolute error, and the model underpredicts them. The range in the app covered 76.7% of Austin's holdout, 82.1% of San Diego's, and 80.0% of Seattle's. Those are the measured coverages. Median width is about $148, $101, and $83. The band was built as an 80% range from training residuals and was not widened after that look.
 
-Seeds 19, 29, and 37 repeat the same split rule. They were not used to pick the model. On the shipped linear model, San Diego's R² on those seeds runs from −0.184 to 0.683. The dollar miss on those seeds stays between $63.62 and $71.22. Seattle's R² stays between 0.486 and 0.569.
+Seeds 19, 29, and 37 repeat the same split rule. They were not used to pick the model. On the shipped linear model, San Diego's R² on those seeds runs from 0.038 to 0.698. The dollar miss on those seeds stays between $61.39 and $70.06. Seattle's R² stays between 0.493 and 0.584.
 
 | City | Primary R² | Other seeds R² | Primary MAE | Other seeds MAE |
 | --- | ---: | ---: | ---: | ---: |
-| Austin, TX | 0.540 | 0.502, 0.452, 0.586 (spread 0.134) | $70.00 | $51.91, $60.83, $47.40 (spread $13.43) |
-| San Diego, CA | 0.641 | 0.683, 0.652, -0.184 (spread 0.867) | $54.48 | $66.38, $71.22, $63.62 (spread $7.60) |
-| Seattle, WA | 0.536 | 0.486, 0.569, 0.497 (spread 0.083) | $36.41 | $39.12, $34.94, $32.01 (spread $7.11) |
+| Austin, TX | 0.554 | 0.533, 0.500, 0.603 (spread 0.103) | $69.87 | $49.87, $59.02, $46.69 (spread $12.32) |
+| San Diego, CA | 0.656 | 0.698, 0.668, 0.038 (spread 0.660) | $53.25 | $65.27, $70.06, $61.39 (spread $8.67) |
+| Seattle, WA | 0.523 | 0.562, 0.584, 0.493 (spread 0.091) | $36.36 | $37.21, $34.80, $32.27 (spread $4.94) |
 
 A newer Inside Airbnb file, scored with this same saved model, is weaker. A home is included when its listing id and its host id are both absent from the training rows. The local median is the one fit on those training rows.
 
 | City | Snapshot | Homes | R² | Average miss | Median error | Local median miss | Less error |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Austin | 2026-09-17 | 4,794 | 0.290 | $145.10 | 40.4% | $198.70 | 27.0% |
-| San Diego | 2026-09-20 | 3,855 | 0.453 | $133.81 | 32.2% | $196.09 | 31.8% |
-| Seattle | 2026-09-20 | 3,093 | -0.013 | $124.59 | 43.2% | $155.47 | 19.9% |
-| Every home once | | 11,742 | 0.336 | $135.99 | 38.8% | $186.46 | 27.1% |
+| Austin | 2026-09-17 | 4,794 | 0.323 | $140.97 | 39.0% | $198.70 | 29.1% |
+| San Diego | 2026-09-20 | 3,855 | 0.492 | $127.84 | 30.2% | $196.09 | 34.8% |
+| Seattle | 2026-09-20 | 3,093 | -0.007 | $125.00 | 43.7% | $155.47 | 19.6% |
+| Every home once | | 11,742 | 0.368 | $132.45 | 37.5% | $186.46 | 29.0% |
 
-Nights booked are reviews in the last year divided by 0.50, times about 3 nights, capped at 255.5. That is not a count of bookings. The nights model missed its bar: held-out R² is 0.014 in Austin, 0.118 in San Diego, and 0.062 in Seattle. Yearly revenue is the predicted rate times that nights guess. The letter matched the review-based revenue's letter 33.9% of the time in Austin, 34.5% in San Diego, and 34.7% in Seattle. Three cities are not a national model.
+Nights booked are reviews in the last year divided by 0.50, times about 3 nights, capped at 255.5. That is not a count of bookings. The nights model missed its bar: held-out R² is 0.014 in Austin, 0.118 in San Diego, and 0.062 in Seattle. Yearly revenue is the predicted rate times that nights guess. The letter matched the review-based revenue's letter 33.3% of the time in Austin, 32.7% in San Diego, and 34.7% in Seattle. Three cities are not a national model.
 
 ## How it is built
 
@@ -100,7 +100,7 @@ The holdout was frozen before any model was fit. Seed 17 holds out about 20% of 
 
 Ridge was chosen on a shorter column list. The lowest average error was $54.19 a night, from XGBoost. Ridge regression was $55.18, inside the 2% band (up to $55.28), and it is the simplest model in that band.
 
-A rule written before the next scores said to add three features only if grouped cross-validation on the training cells cut the equal-city average error by at least 2%. The three features are an inverse-distance index of a fixed public place list, distance to a fixed shoreline list in San Diego and Seattle, and bedrooms times guests. The bundle's training-cell error was $56.01 against $57.27, a 2.2% improvement, so it was adopted. A later check asked whether ridge should still ship on those columns. Three more columns, the log of distance to downtown, guests in a private room, and bathrooms per guest, moved the training-cell error from $56.01 to $55.58. That is not 2%, so they stayed out. The eligible models were then scored once on this same holdout. Equal-city average miss: linear regression $53.63, XGBoost $53.67, ridge $53.95, random forest $54.37, local median rate $84.59. The 2% band goes up to $54.70, so linear regression is the simplest model inside it. That score is the [results](#results) table. The comparison table below is the earlier score that chose ridge, before the place features existed. The confirmation seeds for the shipped linear model are in [Limitations](#limitations). They were not used to pick the model.
+A rule written before the next scores said to add three features only if grouped cross-validation on the training cells cut the equal-city average error by at least 2%. The three features are an inverse-distance index of a fixed public place list, distance to a fixed shoreline list in San Diego and Seattle, and bedrooms times guests. The bundle's training-cell error was $56.01 against $57.27, a 2.2% improvement, so it was adopted. A later check asked whether ridge should still ship on those columns. Three more columns, the log of distance to downtown, guests in a private room, and bathrooms per guest, moved the training-cell error from $56.01 to $55.58. That is not 2%, so they stayed out. The eligible models were then scored once on this same holdout. Equal-city average miss: linear regression $53.63, XGBoost $53.67, ridge $53.95, random forest $54.37, local median rate $84.59. The 2% band goes up to $54.70, so linear regression is the simplest model inside it. A later training-cell check added a fixed list of listing words and amenities. It cut equal-city error from $55.74 to $54.43, which clears 2%, so it was adopted and the holdout was scored once. That score is the [results](#results) table. A dollar target and a local-price encoding were tried on the training cells and did not clear 2%, so they stayed out. The comparison table below is the earlier score that chose ridge, before the place features existed. The confirmation seeds for the shipped linear model are in [Limitations](#limitations). They were not used to pick the model.
 
 Average miss on that earlier holdout, in dollars. Each city counts equally.
 
@@ -132,7 +132,7 @@ Ridge on those columns, primary holdout. The intervals resample held-out grid ce
 
 The same ridge specification, still before the added features, on three other holdout seeds is in [reports/FINDINGS.md](reports/FINDINGS.md). San Diego's R² on that earlier column list ran from 0.182 to 0.650. The seeds for the shipped linear model are in [Limitations](#limitations). Austin's primary dollar error on the earlier columns ($72.13) is higher than its other seeds.
 
-On the shipped model, 44.4% of held-out homes land within 20% of the advertised rate, against 29.6% for the local median rate. The top 10% of prices account for 38.3% of the absolute error, and the model underpredicts them. The app's range covered 78.4% of Austin's holdout, 81.0% of San Diego's, and 79.7% of Seattle's. Those are the measured coverages. The band was not widened after that look.
+On the shipped model, 44.1% of held-out homes land within 20% of the advertised rate, against 29.6% for the local median rate. The top 10% of prices account for 37.9% of the absolute error, and the model underpredicts them. The app's range covered 76.7% of Austin's holdout, 82.1% of San Diego's, and 80.0% of Seattle's. Those are the measured coverages. The band was not widened after that look.
 
 ## Booked nights
 
@@ -197,9 +197,9 @@ The GitHub Actions workflow runs the collector daily at 13:17 UTC and on demand.
 
 ## What it does well, and what it does not
 
-On the shipped holdout it has 37.3% less average error than the local median rate for the neighbourhood and room type, counting every home once. The features are ones a person can name: size, room type, location, a few amenities, a short list of public places, and, for the rate only, reviews. Blank fields in the app use the training median, not zero.
+On the shipped holdout it has 37.7% less average error than the local median rate for the neighbourhood and room type, counting every home once. The features are ones a person can name: size, room type, location, a few amenities, a short list of public places, a few words from the ad, and, for the rate only, reviews. Blank fields in the app use the training median, not zero.
 
-It does not know what a guest paid. The intervals are wide: about $147 in Austin, $107 in San Diego, and $87 in Seattle at the median. On the newer snapshot in [Limitations](#limitations), pooled R² is 0.336 and the median error is 38.8%. The nights number is a rough estimate of a review proxy, and it missed the bar. Three cities are not a national model.
+It does not know what a guest paid. The intervals are wide: about $148 in Austin, $101 in San Diego, and $83 in Seattle at the median. On the newer snapshot in [Limitations](#limitations), pooled R² is 0.368 and the median error is 37.5%. The nights number is a rough estimate of a review proxy, and it missed the bar. Three cities are not a national model.
 
 ## Data, short version
 

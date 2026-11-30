@@ -55,9 +55,34 @@ EXTRA_COLUMNS = (
 )
 
 
+# Adopted after a training-cell check on the linear model. The bundle cut
+# equal-city cross-validation error by 2.3%, and the frozen holdout was
+# then scored once. Phrases are the fixed lexicon, not a searched vocabulary.
+LISTING_TAIL_COLUMNS = [
+    "text_mentions_luxury",
+    "text_mentions_view",
+    "text_mentions_water",
+    "text_mentions_renovated",
+    "has_dryer",
+    "has_patio",
+    "has_bbq",
+    "has_dishwasher",
+    "has_fireplace",
+    "has_workspace",
+    "allows_pets",
+    "minimum_nights_capped",
+]
+
+
 def shipped_columns(city_key: str) -> list[str]:
     """Columns in the app artifact for one city. Coast is omitted inland."""
-    return [*HOME_COLUMNS, *AMENITY_COLUMNS, *REVIEW_COLUMNS, *added_columns(city_key)]
+    return [
+        *HOME_COLUMNS,
+        *AMENITY_COLUMNS,
+        *REVIEW_COLUMNS,
+        *added_columns(city_key),
+        *LISTING_TAIL_COLUMNS,
+    ]
 
 
 def with_extra_columns(frame: pd.DataFrame) -> pd.DataFrame:

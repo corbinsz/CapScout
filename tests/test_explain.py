@@ -114,6 +114,21 @@ def test_comparison_command_does_not_replace_artifacts_by_default():
     assert inspect.signature(run).parameters["write_artifacts"].default is False
 
 
+def test_listing_words_raise_the_rate_and_a_blank_ad_does_not():
+    spec = {
+        "latitude": 30.2672,
+        "longitude": -97.7431,
+        "bedrooms": 2,
+        "bathrooms": 1.0,
+        "accommodates": 4,
+        "room_type": "Entire home/apt",
+    }
+    plain = score_home("austin", spec)
+    rich = score_home("austin", {**spec, "listing_text": "A luxury home with an ocean view"})
+    assert rich["nightly_rate"] > plain["nightly_rate"]
+    assert "text_mentions_luxury" in shipped_columns("austin")
+
+
 def test_app_reasons_group_location_and_keep_the_interaction_out():
     scored = score_home(
         "austin",

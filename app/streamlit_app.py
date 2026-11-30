@@ -31,18 +31,52 @@ from streamlit_folium import st_folium
 REPORTS = ROOT / "reports"
 FIGURES = REPORTS / "figures"
 EXAMPLES = {
-    "Downtown Austin": ("austin", 30.2672, -97.7431),
-    "Pacific Beach": ("san-diego", 32.797, -117.255),
-    "Capitol Hill": ("seattle", 47.623, -122.319),
+    "Downtown Austin": {
+        "city": "austin",
+        "lat": 30.2672,
+        "lon": -97.7431,
+        "bedrooms": 3,
+        "bathrooms": 2.0,
+        "guests": 6,
+        "room": "Entire home/apt",
+        "building": "House",
+    },
+    "Pacific Beach": {
+        "city": "san-diego",
+        "lat": 32.797,
+        "lon": -117.255,
+        "bedrooms": 2,
+        "bathrooms": 2.0,
+        "guests": 4,
+        "room": "Entire home/apt",
+        "building": "Condo",
+    },
+    "Capitol Hill": {
+        "city": "seattle",
+        "lat": 47.623,
+        "lon": -122.319,
+        "bedrooms": 1,
+        "bathrooms": 1.0,
+        "guests": 2,
+        "room": "Entire home/apt",
+        "building": "Condo",
+    },
 }
 AMENITY_CHOICES = {
     "Air conditioning": "has_ac",
     "Parking": "has_parking",
     "Washer": "has_washer",
+    "Dryer": "has_dryer",
     "Kitchen": "has_kitchen",
     "Pool": "has_pool",
     "Hot tub": "has_hottub",
     "Waterfront": "has_waterfront",
+    "Patio": "has_patio",
+    "BBQ": "has_bbq",
+    "Dishwasher": "has_dishwasher",
+    "Fireplace": "has_fireplace",
+    "Workspace": "has_workspace",
+    "Pets": "allows_pets",
 }
 
 st.set_page_config(page_title="CapScout", page_icon="◈", layout="wide")
@@ -117,12 +151,17 @@ def _predict_page() -> None:
 
     st.caption("Examples")
     buttons = st.columns(3)
-    for column, (label, (city, lat, lon)) in zip(buttons, EXAMPLES.items(), strict=True):
+    for column, (label, spec) in zip(buttons, EXAMPLES.items(), strict=True):
         if column.button(label, width="stretch"):
-            st.session_state.city = city
-            st.session_state.coords_city = city
-            st.session_state.lat = lat
-            st.session_state.lon = lon
+            st.session_state.city = spec["city"]
+            st.session_state.coords_city = spec["city"]
+            st.session_state.lat = spec["lat"]
+            st.session_state.lon = spec["lon"]
+            st.session_state.bedrooms = spec["bedrooms"]
+            st.session_state.bathrooms = spec["bathrooms"]
+            st.session_state.guests = spec["guests"]
+            st.session_state.room = spec["room"]
+            st.session_state.building = spec["building"]
             st.session_state.pop("scored", None)
             st.rerun()
 
@@ -153,18 +192,24 @@ def _predict_page() -> None:
                 st.rerun()
         with st.form("home"):
             c1, c2, c3 = st.columns(3)
-            bedrooms = c1.number_input("Bedrooms", min_value=0, max_value=10, value=2, step=1)
-            bathrooms = c2.number_input(
-                "Bathrooms", min_value=0.0, max_value=12.0, value=1.0, step=0.5
+            bedrooms = c1.number_input(
+                "Bedrooms", min_value=0, max_value=10, value=2, step=1, key="bedrooms"
             )
-            guests = c3.number_input("Guests", min_value=1, max_value=16, value=4, step=1)
+            bathrooms = c2.number_input(
+                "Bathrooms", min_value=0.0, max_value=12.0, value=1.0, step=0.5, key="bathrooms"
+            )
+            guests = c3.number_input(
+                "Guests", min_value=1, max_value=16, value=4, step=1, key="guests"
+            )
             room = st.selectbox(
                 "Room type",
                 ["Entire home/apt", "Private room", "Shared room", "Hotel room"],
+                key="room",
             )
             building = st.selectbox(
                 "Building",
                 ["Not specified", "House", "Condo", "Townhouse", "Guest unit", "Cabin"],
+                key="building",
             )
             with st.expander("Advanced"):
                 lat = st.number_input("Latitude", key="lat", format="%.5f")
@@ -264,8 +309,11 @@ def _optional_inputs() -> dict:
         st.caption(
             "Optional. Leave these alone for a home that has never been listed. "
             "A blank is the training median, not a zero. "
-            "The amenity count stays the typical count, because this list is only seven items."
+            "The amenity count stays the typical count. Words left blank stay the typical ad, not a string of zeros."
         )
+        words = st.text_input("Words from the listing", placeholder="Luxury loft with a view")
+        if words.strip():
+            features["listing_text"] = words
         if st.checkbox("I know the amenities"):
             picked = st.multiselect("Amenities", list(AMENITY_CHOICES))
             features["amenity_flags"] = {
@@ -329,9 +377,10 @@ def _rate(scored: dict, comps: pd.DataFrame) -> None:
     m2.metric("Low end of the range", _money(low))
     m3.metric("High end of the range", _money(high))
     st.caption(
-        f"Linear regression. The band was built as an 80% range from training residuals. "
-        f"On held-out blocks it covered {coverage:.0%} of homes. "
-        "That is the measured coverage, not a promise for this address."
+        f"Linear regression. On this city's held-out homes the average miss was "
+        f"{_money(scored['price_holdout_mae'])} and R² was {scored['price_holdout_r2']:.2f}. "
+        f"The band was built as an 80% range from training residuals and covered "
+        f"{coverage:.0%} of those homes. That is the measured coverage, not a promise for this address."
     )
     _comparison(rate, low, high, comps)
     _reasons(scored)

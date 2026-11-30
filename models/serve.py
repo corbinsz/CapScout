@@ -13,6 +13,7 @@ from evaluation.study_models import apply_interval
 from features.frame import _amenity_frame
 from features.geo import distance_to_airport_km, distance_to_center_km
 from features.places import attraction_index, distance_to_coast_km
+from features.text import lexicon_frame
 
 from models.artifacts import load_artifact
 from models.explain import rate_reasons
@@ -130,6 +131,13 @@ def _feature_row(city_key: str, spec: dict, price_columns: list[str], nights_col
         _put(values, "is_superhost", _yes(spec["host_is_superhost"]))
     if spec.get("bath_is_shared") is not None:
         _put(values, "bath_is_shared", _yes(spec["bath_is_shared"]))
+    if spec.get("minimum_nights") is not None:
+        _put(values, "minimum_nights_capped", float(np.clip(spec["minimum_nights"], 1, 90)))
+    listing_text = spec.get("listing_text")
+    if listing_text is not None and str(listing_text).strip():
+        lexicon = lexicon_frame(pd.Series([str(listing_text)]))
+        for column in lexicon.columns:
+            _put(values, column, float(lexicon.iloc[0][column]))
     bedrooms = values.get("bedrooms")
     guests = values.get("accommodates")
     if (

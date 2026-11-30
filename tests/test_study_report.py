@@ -89,8 +89,9 @@ def test_shipped_linear_checks_match_the_saved_rows_and_the_docs():
     confirm = pd.read_csv(ROOT / "reports" / "linear_confirmation.csv")
     san_diego = confirm[(confirm["city"] == "san-diego") & (confirm["seed"] == 37)]
     metrics = regression_metrics(san_diego["y_price"], san_diego["pred"])
-    assert metrics["r2"] < 0
-    assert abs(metrics["r2"] - checks["confirmation"]["san-diego"]["r2"][2]) < 1e-9
+    saved = checks["confirmation"]["san-diego"]["r2"]
+    assert abs(metrics["r2"] - saved[2]) < 1e-9
+    assert saved[2] == min(saved)
     later = pd.read_csv(ROOT / "reports" / "linear_later.csv")
     assert later.groupby("city").size().to_dict() == {
         "austin": 4794,

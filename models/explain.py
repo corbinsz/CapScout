@@ -139,7 +139,7 @@ def _column_fact(column: str, value: float, median: float) -> str:
             f"The public-place score is {_num(value)}. "
             f"The median training home's score is {_num(median)}"
         )
-    if column.startswith(("is_", "has_")) or column in _FLAGS:
+    if column.startswith(("is_", "has_", "text_mentions_")) or column in _FLAGS:
         now = "yes" if value >= 0.5 else "no"
         usual = "yes" if median >= 0.5 else "no"
         return f"{name} is {now}. The median training home is {usual}"
