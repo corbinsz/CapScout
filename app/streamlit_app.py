@@ -31,18 +31,52 @@ from streamlit_folium import st_folium
 REPORTS = ROOT / "reports"
 FIGURES = REPORTS / "figures"
 EXAMPLES = {
-    "Downtown Austin": ("austin", 30.2672, -97.7431),
-    "Pacific Beach": ("san-diego", 32.797, -117.255),
-    "Capitol Hill": ("seattle", 47.623, -122.319),
+    "Downtown Austin": {
+        "city": "austin",
+        "lat": 30.2672,
+        "lon": -97.7431,
+        "bedrooms": 3,
+        "bathrooms": 2.0,
+        "guests": 6,
+        "room": "Entire home/apt",
+        "building": "House",
+    },
+    "Pacific Beach": {
+        "city": "san-diego",
+        "lat": 32.797,
+        "lon": -117.255,
+        "bedrooms": 2,
+        "bathrooms": 2.0,
+        "guests": 4,
+        "room": "Entire home/apt",
+        "building": "Condo",
+    },
+    "Capitol Hill": {
+        "city": "seattle",
+        "lat": 47.623,
+        "lon": -122.319,
+        "bedrooms": 1,
+        "bathrooms": 1.0,
+        "guests": 2,
+        "room": "Entire home/apt",
+        "building": "Condo",
+    },
 }
 AMENITY_CHOICES = {
     "Air conditioning": "has_ac",
     "Parking": "has_parking",
     "Washer": "has_washer",
+    "Dryer": "has_dryer",
     "Kitchen": "has_kitchen",
     "Pool": "has_pool",
     "Hot tub": "has_hottub",
     "Waterfront": "has_waterfront",
+    "Patio": "has_patio",
+    "BBQ": "has_bbq",
+    "Dishwasher": "has_dishwasher",
+    "Fireplace": "has_fireplace",
+    "Workspace": "has_workspace",
+    "Pets": "allows_pets",
 }
 
 st.set_page_config(page_title="CapScout", page_icon="◈", layout="wide")
@@ -117,12 +151,17 @@ def _predict_page() -> None:
 
     st.caption("Examples")
     buttons = st.columns(3)
-    for column, (label, (city, lat, lon)) in zip(buttons, EXAMPLES.items(), strict=True):
-        if column.button(label, use_container_width=True):
-            st.session_state.city = city
-            st.session_state.coords_city = city
-            st.session_state.lat = lat
-            st.session_state.lon = lon
+    for column, (label, spec) in zip(buttons, EXAMPLES.items(), strict=True):
+        if column.button(label, width="stretch"):
+            st.session_state.city = spec["city"]
+            st.session_state.coords_city = spec["city"]
+            st.session_state.lat = spec["lat"]
+            st.session_state.lon = spec["lon"]
+            st.session_state.bedrooms = spec["bedrooms"]
+            st.session_state.bathrooms = spec["bathrooms"]
+            st.session_state.guests = spec["guests"]
+            st.session_state.room = spec["room"]
+            st.session_state.building = spec["building"]
             st.session_state.pop("scored", None)
             st.rerun()
 
@@ -141,7 +180,7 @@ def _predict_page() -> None:
                 st.session_state.pop("scored", None)
             st.session_state.coords_city = city
         address = st.text_input("Address", placeholder="1100 Congress Ave")
-        if st.button("Locate address", use_container_width=True):
+        if st.button("Locate address", width="stretch"):
             try:
                 found = locate_address(address, city, _fetch)
             except LocateError as exc:
@@ -153,30 +192,38 @@ def _predict_page() -> None:
                 st.rerun()
         with st.form("home"):
             c1, c2, c3 = st.columns(3)
-            bedrooms = c1.number_input("Bedrooms", min_value=0, max_value=10, value=2, step=1)
-            bathrooms = c2.number_input(
-                "Bathrooms", min_value=0.0, max_value=12.0, value=1.0, step=0.5
+            bedrooms = c1.number_input(
+                "Bedrooms", min_value=0, max_value=10, value=2, step=1, key="bedrooms"
             )
-            guests = c3.number_input("Guests", min_value=1, max_value=16, value=4, step=1)
+            bathrooms = c2.number_input(
+                "Bathrooms", min_value=0.0, max_value=12.0, value=1.0, step=0.5, key="bathrooms"
+            )
+            guests = c3.number_input(
+                "Guests", min_value=1, max_value=16, value=4, step=1, key="guests"
+            )
             room = st.selectbox(
                 "Room type",
                 ["Entire home/apt", "Private room", "Shared room", "Hotel room"],
+                key="room",
             )
             building = st.selectbox(
                 "Building",
                 ["Not specified", "House", "Condo", "Townhouse", "Guest unit", "Cabin"],
+                key="building",
             )
-            extras = _optional_inputs()
-            knows_price = st.checkbox("Add a purchase price for a rough gross yield")
-            home_price = None
-            if knows_price:
-                home_price = float(
-                    st.number_input("Purchase price ($)", min_value=10000, value=500000, step=5000)
-                )
             with st.expander("Advanced"):
                 lat = st.number_input("Latitude", key="lat", format="%.5f")
                 lon = st.number_input("Longitude", key="lon", format="%.5f")
             go = st.form_submit_button("Estimate this home", type="primary")
+        # Outside the form so a checkbox can reveal the next field immediately.
+        physical = _physical_extras()
+        extras = _optional_inputs()
+        knows_price = st.checkbox("Add a purchase price for a rough gross yield")
+        home_price = None
+        if knows_price:
+            home_price = float(
+                st.number_input("Purchase price ($)", min_value=10000, value=500000, step=5000)
+            )
 
     pin_lat = float(st.session_state.lat)
     pin_lon = float(st.session_state.lon)
@@ -210,6 +257,7 @@ def _predict_page() -> None:
             }
             if building != "Not specified":
                 spec["property_type"] = building
+            spec.update(physical)
             spec.update(extras)
             shown = nearby_comps(_comps_source(city), use_lat, use_lon, room, float(bedrooms))
             if len(shown):
@@ -222,7 +270,9 @@ def _predict_page() -> None:
             st.error(exc.message)
         except FileNotFoundError:
             st.error(
-                "No saved model for this city. From the repo root: python -m evaluation.run_study"
+                "The saved model for this city is missing from models/artifacts. "
+                "It ships with the repository. python -m evaluation.run_study refreshes "
+                "the comparison reports and does not rebuild that file."
             )
 
     if st.session_state.get("scored") and st.session_state.get("scored_city") == city:
@@ -236,13 +286,34 @@ def _predict_page() -> None:
         )
 
 
+def _physical_extras() -> dict:
+    """Beds and a shared bath. Both are known for a home that has never been listed."""
+    features: dict = {}
+    with st.expander("Beds and bathroom"):
+        st.caption("Optional. Leave these alone to use the typical training home, not zero.")
+        if st.checkbox("I know the bed count"):
+            features["beds"] = int(
+                st.number_input("Beds", min_value=0, max_value=16, value=2, step=1)
+            )
+        bath = st.selectbox("Bathroom", ["Unknown", "Private", "Shared"])
+        if bath == "Private":
+            features["bath_is_shared"] = False
+        elif bath == "Shared":
+            features["bath_is_shared"] = True
+    return features
+
+
 def _optional_inputs() -> dict:
     features: dict = {}
     with st.expander("If this home already has a listing"):
         st.caption(
             "Optional. Leave these alone for a home that has never been listed. "
-            "A blank is the training median, not a zero."
+            "A blank is the training median, not a zero. "
+            "The amenity count stays the typical count. Words left blank stay the typical ad, not a string of zeros."
         )
+        words = st.text_input("Words from the listing", placeholder="Luxury loft with a view")
+        if words.strip():
+            features["listing_text"] = words
         if st.checkbox("I know the amenities"):
             picked = st.multiselect("Amenities", list(AMENITY_CHOICES))
             features["amenity_flags"] = {
@@ -306,9 +377,10 @@ def _rate(scored: dict, comps: pd.DataFrame) -> None:
     m2.metric("Low end of the range", _money(low))
     m3.metric("High end of the range", _money(high))
     st.caption(
-        f"Ridge regression, a linear model. The band was built as an 80% range from training residuals. "
-        f"On held-out blocks it covered {coverage:.0%} of homes. "
-        "That is the measured coverage, not a promise for this address."
+        f"Linear regression. On this city's held-out homes the average miss was "
+        f"{_money(scored['price_holdout_mae'])} and R² was {scored['price_holdout_r2']:.2f}. "
+        f"The band was built as an 80% range from training residuals and covered "
+        f"{coverage:.0%} of those homes. That is the measured coverage, not a promise for this address."
     )
     _comparison(rate, low, high, comps)
     _reasons(scored)
@@ -349,9 +421,9 @@ def _comparison(rate: float, low: float, high: float, comps: pd.DataFrame) -> No
         .mark_rule(color="#1c1915", strokeWidth=2)
         .encode(y="Home:N", x="Low:Q", x2="High:Q")
     )
-    st.altair_chart(bars + span, use_container_width=True)
+    st.altair_chart(bars + span, width="stretch")
     if table_rows:
-        st.dataframe(pd.DataFrame(table_rows), hide_index=True, use_container_width=True)
+        st.dataframe(pd.DataFrame(table_rows), hide_index=True, width="stretch")
         median = float(pd.Series([row["Rate"] for row in rows[1:]]).median())
         st.caption(
             f"The five ads have a median advertised rate of {_money(median)}. "
@@ -363,12 +435,20 @@ def _reasons(scored: dict) -> None:
     reasons = scored["reasons"]
     st.markdown("#### Why this rate")
     st.caption(
-        "Each bar is the dollar change from putting one filled-in fact back to the training median. "
-        "Ridge regression, a linear model, is what produces the rate."
+        "Each bar puts one fact back to the training median. "
+        "Bedrooms times guests moves with bedrooms or guests, and the pin moves "
+        "with the distances and the public-place score. "
+        "Linear regression is what produces the rate."
     )
     if not reasons:
-        st.caption("No single filled-in fact moved this estimate by a dollar or more.")
+        st.caption("No filled-in fact moved this estimate by a dollar or more.")
         return
+    top = reasons[0]
+    direction = "raises" if top["dollars"] > 0 else "lowers"
+    st.caption(
+        f"Largest driver: {top['label']} {direction} this rate by "
+        f"${abs(top['dollars']):,.0f} versus the typical training home."
+    )
     frame = pd.DataFrame(
         {
             "Fact": [item["label"] for item in reasons],
@@ -385,7 +465,7 @@ def _reasons(scored: dict) -> None:
             tooltip=["Fact", alt.Tooltip("Dollars:Q", format="$,.0f")],
         )
     )
-    st.altair_chart(chart, use_container_width=True)
+    st.altair_chart(chart, width="stretch")
     for item in reasons:
         st.markdown(f"**{item['label']}.** {item['sentence']}")
     if scored["blank_fields"]:
@@ -452,7 +532,8 @@ def _results_page() -> None:
             f"{homes['r2']['point']:.3f}",
             help="Pooled holdout. Seattle's interval resamples 8 cells.",
         )
-        share = _within(predictions["y_price"], predictions["price_ridge"], 0.20)
+        pred_col = "price_model" if "price_model" in predictions.columns else "price_ridge"
+        share = _within(predictions["y_price"], predictions[pred_col], 0.20)
         base = _within(predictions["y_price"], predictions["price_area_median"], 0.20)
         rows = [
             {
@@ -475,7 +556,7 @@ def _results_page() -> None:
                 {
                     "Slice": labels.get(city, city),
                     "Homes": f"{block['n']:,}",
-                    "Within ±20%": f"{100 * _within(part['y_price'], part['price_ridge'], 0.20):.1f}%",
+                    "Within ±20%": f"{100 * _within(part['y_price'], part[pred_col], 0.20):.1f}%",
                     "Local median within ±20%": (
                         f"{100 * _within(part['y_price'], part['price_area_median'], 0.20):.1f}%"
                     ),
@@ -492,7 +573,7 @@ def _results_page() -> None:
             path = FIGURES / name
             if path.exists():
                 st.image(str(path))
-        st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True)
+        st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
         st.caption(
             "Within ±20% is the share of held-out homes whose prediction is within 20% of the "
             "advertised rate. The local median column is the same share for the neighbourhood "

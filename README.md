@@ -2,51 +2,105 @@
 
 [![CI](https://github.com/corbinsz/CapScout/actions/workflows/ci.yml/badge.svg)](https://github.com/corbinsz/CapScout/actions/workflows/ci.yml)
 
-CapScout grades a home in Austin, San Diego, or Seattle as a short-term rental. It predicts the nightly rate the home could advertise. Nights booked and yearly revenue are shown as rough estimates: the nights figure is built from reviews, not from a count of bookings, and it missed a bar that was set before the test. The letter grade ranks that rough revenue inside the city. It is not a profit grade.
+CapScout estimates the nightly rate a home in Austin, San Diego, or Seattle could advertise on Airbnb. It also shows nights booked, yearly revenue, and a letter grade, labeled as rough because that nights model missed a bar set before the test. The grade ranks the rough revenue inside the city. It is not profit. The app runs on your computer.
 
-This is a personal project, built in spare time. It runs on your computer.
+The rate model is linear regression on the log of the advertised rate. It was tested once on 3,648 homes in map cells the model never trained on. Listing words such as luxury, a view, or water are in the model. A blank ad uses the typical listing, not a string of zeros.
 
-## Run it locally
+## Run it
 
-From the repository root:
+Python 3.12. From the repository root:
 
 ```bash
-pip install -r requirements.txt && python -m app.launch
+python3 -m pip install -r requirements.txt && python3 -m app.launch
 ```
 
-That installs the libraries, downloads the three Inside Airbnb snapshots the first time, and opens the app on this machine at port 8501.
+That installs the libraries, downloads the three Inside Airbnb snapshots the first time, and opens the app at <http://127.0.0.1:8501>. The listings are Inside Airbnb, CC BY 4.0. Austin is the 2025-09-16 snapshot. San Diego and Seattle are the 2025-03-16 snapshots. Source notes are in [DATA.md](DATA.md).
 
-The listings are Inside Airbnb snapshots, CC BY 4.0, credit Inside Airbnb. Austin is the 2025-09-16 snapshot. San Diego and Seattle are the 2025-03-16 snapshots. The longer source notes are in [DATA.md](DATA.md).
+## Results
 
-## The holdout, in one table
-
-The shipped nightly-rate model is ridge regression, a linear model, after one pre-registered feature addition. Quote the first row. The city rows and the each-city-once row are the detail. Seattle's interval resamples only 8 held-out cells. The full intervals, the error slices, and why the model looks like this are in [reports/FINDINGS.md](reports/FINDINGS.md). A one-page way to explain the work out loud is [docs/EXPLAIN_IT_YOURSELF.md](docs/EXPLAIN_IT_YOURSELF.md).
+Quote the first row. The holdout was frozen before the fit: about 20% of 3 km grid cells, seed 17. A host with a held-out home is removed from training, and so is any training home within 1 km. Seattle's interval resamples 8 cells. The city rows are the detail.
 
 | City | R² | Average miss | Median error | Less error than the local median rate |
 | --- | ---: | ---: | ---: | ---: |
-| Every home once | 0.555 | $60.13 | 23.0% | 36.9% |
-| Austin, TX | 0.520 | $70.32 | 25.4% | 37.6% |
-| San Diego, CA | 0.639 | $55.31 | 20.6% | 39.6% |
-| Seattle, WA | 0.521 | $36.21 | 20.2% | 26.7% |
-| Each city once | 0.560 | $53.95 | 22.1% | 36.2% |
+| Every home once | 0.582 | $59.44 | 22.8% | 37.7% |
+| Austin, TX | 0.554 | $69.87 | 25.4% | 38.0% |
+| San Diego, CA | 0.656 | $53.25 | 19.4% | 41.9% |
+| Seattle, WA | 0.523 | $36.36 | 20.5% | 26.4% |
+| Each city once | 0.578 | $53.16 | 21.8% | 37.2% |
 
-Counting every holdout home once, the miss is $60.13 against $95.34 for the local median rate, which is 36.9% less error. The 95% interval on that gap, from resampling cells inside each city, is 33.8% to 42.1%. R² is 0.555 (0.492 to 0.663). The median error is 23.0% (20.6% to 25.4%). The holdout is 3,648 homes.
+Counting every holdout home once, the miss is $59.44 against $95.34 for the local median rate, which is 37.7% less error. The 95% interval on that gap, from resampling cells inside each city, is 34.4% to 42.8%. R² is 0.582 (0.524 to 0.679). The median error is 22.8% (20.6% to 24.8%). The holdout is 3,648 homes.
 
 ![Predicted nightly rate versus the advertised rate, one panel per city](reports/figures/pred_vs_actual.png)
 
-![Average miss for the local median rate, ridge, random forest, and XGBoost](reports/figures/model_comparison.png)
+![An estimate, its range, and five nearby ads](docs/app-result.png)
 
-![The first screen of the local app, cropped to the estimate](docs/app-first.png)
+![What moved that rate, and the rough nights grade underneath](docs/app-drivers.png)
+
+![The first screen of the local app](docs/app-first.png)
 
 ![A short walk through an estimate](docs/app-estimate.gif)
 
+## Limitations
+
+The rate is the advertised price, not what a guest paid. The top 10% of advertised rates account for 37.9% of the absolute error, and the model underpredicts them. The range in the app covered 76.7% of Austin's holdout, 82.1% of San Diego's, and 80.0% of Seattle's. Those are the measured coverages. Median width is about $148, $101, and $83. The band was built as an 80% range from training residuals and was not widened after that look.
+
+Seeds 19, 29, and 37 repeat the same split rule. They were not used to pick the model. On the shipped linear model, San Diego's R² on those seeds runs from 0.038 to 0.698. The dollar miss on those seeds stays between $61.39 and $70.06. Seattle's R² stays between 0.493 and 0.584.
+
+| City | Primary R² | Other seeds R² | Primary MAE | Other seeds MAE |
+| --- | ---: | ---: | ---: | ---: |
+| Austin, TX | 0.554 | 0.533, 0.500, 0.603 (spread 0.103) | $69.87 | $49.87, $59.02, $46.69 (spread $12.32) |
+| San Diego, CA | 0.656 | 0.698, 0.668, 0.038 (spread 0.660) | $53.25 | $65.27, $70.06, $61.39 (spread $8.67) |
+| Seattle, WA | 0.523 | 0.562, 0.584, 0.493 (spread 0.091) | $36.36 | $37.21, $34.80, $32.27 (spread $4.94) |
+
+A newer Inside Airbnb file, scored with this same saved model, is weaker. A home is included when its listing id and its host id are both absent from the training rows. The local median is the one fit on those training rows.
+
+| City | Snapshot | Homes | R² | Average miss | Median error | Local median miss | Less error |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Austin | 2026-09-17 | 4,794 | 0.323 | $140.97 | 39.0% | $198.70 | 29.1% |
+| San Diego | 2026-09-20 | 3,855 | 0.492 | $127.84 | 30.2% | $196.09 | 34.8% |
+| Seattle | 2026-09-20 | 3,093 | -0.007 | $125.00 | 43.7% | $155.47 | 19.6% |
+| Every home once | | 11,742 | 0.368 | $132.45 | 37.5% | $186.46 | 29.0% |
+
+Nights booked are reviews in the last year divided by 0.50, times about 3 nights, capped at 255.5. That is not a count of bookings. The nights model missed its bar: held-out R² is 0.014 in Austin, 0.118 in San Diego, and 0.062 in Seattle. Yearly revenue is the predicted rate times that nights guess. The letter matched the review-based revenue's letter 33.3% of the time in Austin, 32.7% in San Diego, and 34.7% in Seattle. Three cities are not a national model.
+
+## How it is built
+
+Opening the app does not refit anything. The saved models are in `models/artifacts/`.
+
+```text
+Inside Airbnb listings
+        |
+        v
+data/clean.py           fixed price, review, and distance cuts
+        |
+        v
+features/               size, room, amenities, distances, public places
+        |
+        v
+evaluation/             3 km grid, seed 17, host purge, 1 km buffer
+        |
+        v
+linear on log rate      simplest model within 2% of the best
+        |
+        v
+app/streamlit_app.py    nightly rate, drivers, rough nights and a grade
+```
+
+The long protocol, the earlier column list that first chose ridge, and the nights tables are in [reports/FINDINGS.md](reports/FINDINGS.md). A one-page way to say it out loud is [docs/EXPLAIN_IT_YOURSELF.md](docs/EXPLAIN_IT_YOURSELF.md).
+
+## How the model was chosen
+
+The [results](#results) table is the shipped score. Linear regression had the lowest equal-city error on the adopted columns, so the 2% rule ships it. Ridge was the choice on the shorter column list that came before the place features.
+
+![Average miss for the local median rate, ridge, random forest, and XGBoost on the earlier column list](reports/figures/model_comparison.png)
+
 ## The result
 
-The holdout was frozen before any model was fit. Seed 17 holds out about 20% of 3 km grid cells in each city. A host with a held-out listing is removed from training, and so is any training home within 1 km of a held-out home. Seeds 19, 29, and 37 repeat the same frozen choice. They were not used to pick a feature or a model, and they were not re-run after the feature addition below.
+The holdout was frozen before any model was fit. Seed 17 holds out about 20% of 3 km grid cells in each city. A host with a held-out listing is removed from training, and so is any training home within 1 km of a held-out home. Seeds 19, 29, and 37 repeat the same frozen choice. They were not used to pick a feature or a model. The shipped linear model on those seeds is in [Limitations](#limitations).
 
 Ridge was chosen on a shorter column list. The lowest average error was $54.19 a night, from XGBoost. Ridge regression was $55.18, inside the 2% band (up to $55.28), and it is the simplest model in that band.
 
-A rule written before the next scores said to add three features only if grouped cross-validation on the training cells cut the equal-city average error by at least 2%. The three features are an inverse-distance index of a fixed public place list, distance to a fixed shoreline list in San Diego and Seattle, and bedrooms times guests. The bundle's training-cell error was $56.01 against $57.27, a 2.2% improvement, so it was adopted. The holdout above is the one score after that adoption. The comparison table below is the score that chose ridge, before those columns existed.
+A rule written before the next scores said to add three features only if grouped cross-validation on the training cells cut the equal-city average error by at least 2%. The three features are an inverse-distance index of a fixed public place list, distance to a fixed shoreline list in San Diego and Seattle, and bedrooms times guests. The bundle's training-cell error was $56.01 against $57.27, a 2.2% improvement, so it was adopted. A later check asked whether ridge should still ship on those columns. Three more columns, the log of distance to downtown, guests in a private room, and bathrooms per guest, moved the training-cell error from $56.01 to $55.58. That is not 2%, so they stayed out. The eligible models were then scored once on this same holdout. Equal-city average miss: linear regression $53.63, XGBoost $53.67, ridge $53.95, random forest $54.37, local median rate $84.59. The 2% band goes up to $54.70, so linear regression is the simplest model inside it. A later training-cell check added a fixed list of listing words and amenities. It cut equal-city error from $55.74 to $54.43, which clears 2%, so it was adopted and the holdout was scored once. That score is the [results](#results) table. A dollar target and a local-price encoding were tried on the training cells and did not clear 2%, so they stayed out. The comparison table below is the earlier score that chose ridge, before the place features existed. The confirmation seeds for the shipped linear model are in [Limitations](#limitations). They were not used to pick the model.
 
 Average miss on that earlier holdout, in dollars. Each city counts equally.
 
@@ -76,17 +130,9 @@ Ridge on those columns, primary holdout. The intervals resample held-out grid ce
 | San Diego, CA | 817 | 23 | 0.601 | 0.517 to 0.673 | $57.27 | $45.40 to $75.88 | 21.5% | 19.2% to 24.5% | $91.62 | 37.5% |
 | Seattle, WA | 730 | 8 | 0.522 | 0.489 to 0.592 | $36.13 | $31.43 to $40.24 | 19.9% | 17.3% to 22.4% | $49.40 | 26.9% |
 
-The same ridge specification, still before the added features, on three other holdout seeds. The spread is the gap between the highest and lowest of those three.
+The same ridge specification, still before the added features, on three other holdout seeds is in [reports/FINDINGS.md](reports/FINDINGS.md). San Diego's R² on that earlier column list ran from 0.182 to 0.650. The seeds for the shipped linear model are in [Limitations](#limitations). Austin's primary dollar error on the earlier columns ($72.13) is higher than its other seeds.
 
-| City | Primary R² | Other seeds R² | Primary MAE | Other seeds MAE |
-| --- | ---: | ---: | ---: | ---: |
-| Austin, TX | 0.511 | 0.455, 0.396, 0.574 (spread 0.178) | $72.13 | $54.41, $64.01, $49.60 (spread $14.41) |
-| San Diego, CA | 0.601 | 0.650, 0.650, 0.182 (spread 0.468) | $57.27 | $69.37, $74.25, $62.31 (spread $11.94) |
-| Seattle, WA | 0.522 | 0.465, 0.544, 0.492 (spread 0.079) | $36.13 | $39.79, $36.18, $32.46 (spread $7.33) |
-
-San Diego's R² on those other seeds runs from 0.182 to 0.650. Those seeds describe the columns before the added features. Austin's primary dollar error on those columns ($72.13) is higher than its other seeds.
-
-On the shipped model, 44.2% of held-out homes land within 20% of the advertised rate, against 29.6% for the local median rate. The top 10% of prices account for 38.7% of the absolute error, and ridge underpredicts them. The app's range covered 79.0% of Austin's holdout, 81.8% of San Diego's, and 81.5% of Seattle's. Those are the measured coverages. The band was not widened after that look.
+On the shipped model, 44.1% of held-out homes land within 20% of the advertised rate, against 29.6% for the local median rate. The top 10% of prices account for 37.9% of the absolute error, and the model underpredicts them. The app's range covered 76.7% of Austin's holdout, 82.1% of San Diego's, and 80.0% of Seattle's. Those are the measured coverages. The band was not widened after that look.
 
 ## Booked nights
 
@@ -151,9 +197,9 @@ The GitHub Actions workflow runs the collector daily at 13:17 UTC and on demand.
 
 ## What it does well, and what it does not
 
-On the shipped holdout it has 36.9% less average error than the local median rate for the neighbourhood and room type, counting every home once. The features are ones a person can name: size, room type, location, a few amenities, a short list of public places, and, for the rate only, reviews. Blank fields in the app use the training median, not zero.
+On the shipped holdout it has 37.7% less average error than the local median rate for the neighbourhood and room type, counting every home once. The features are ones a person can name: size, room type, location, a few amenities, a short list of public places, a few words from the ad, and, for the rate only, reviews. Blank fields in the app use the training median, not zero.
 
-It does not know what a guest paid. The intervals are wide: about $149 in Austin, $106 in San Diego, and $85 in Seattle at the median. A later snapshot of new listings and new hosts is weaker, with a pooled R² of 0.328 and a median error of 38.8%. The nights number is a rough estimate of a review proxy, and it missed the bar. Three cities are not a national model.
+It does not know what a guest paid. The intervals are wide: about $148 in Austin, $101 in San Diego, and $83 in Seattle at the median. On the newer snapshot in [Limitations](#limitations), pooled R² is 0.368 and the median error is 37.5%. The nights number is a rough estimate of a review proxy, and it missed the bar. Three cities are not a national model.
 
 ## Data, short version
 
@@ -171,22 +217,20 @@ An older pipeline trained on area-median prices. As a demonstration, that fit sc
 
 ## Run it yourself
 
-From the repository root:
+From the repository root, the same command as at the top of this file:
 
 ```bash
-pip install -r requirements.txt && python -m app.launch
-```
+python3 -m pip install -r requirements.txt && python3 -m app.launch
+``` The download pulls the three Inside Airbnb snapshots. They are not stored in git. The app listens on `127.0.0.1` port 8501. Pick a city, use an example, search an address, or open Advanced and type a latitude and longitude. You get a nightly rate with a range first, then nearby ads, then what moved the rate, then nights, yearly revenue, and a grade under a rough-estimate heading. A bad address, a lookup that does not answer, or a pin more than 60 km from downtown is a message, not a score. A purchase price is optional and only produces a rough gross yield. Beds and a shared bath are optional. Left blank, they use the typical training home, not zero.
 
-The same command is at the top of this file. The download pulls the three Inside Airbnb snapshots. They are not stored in git. The app listens on `127.0.0.1` port 8501. Pick a city, use an example, search an address, or open Advanced and type a latitude and longitude. You get a nightly rate with a range first, then nearby ads, then nights, yearly revenue, and a grade under a rough-estimate heading. A bad address, a lookup that does not answer, or a pin more than 60 km from downtown is a message, not a score. A purchase price is optional and only produces a rough gross yield.
-
-The saved models are already in `models/artifacts/`. `python -m evaluation.run_study` refits the comparison. It will refuse to run if the frozen holdout ids in `evaluation/study_ids.json` no longer match the cleaned rows. That command refits the columns the model was chosen on. The artifact in the app is the ridge model after the adopted features.
+The saved models are already in `models/artifacts/`. `python3 -m evaluation.run_study` refits the comparison and rewrites the reports. It refuses to run if the frozen holdout ids in `evaluation/study_ids.json` no longer match the cleaned rows. It does not replace the app models. Those are the linear fit on the adopted features. `python3 -m evaluation.ship_checked` rebuilds them from the frozen split. `--write-artifacts` would overwrite them with the earlier comparison, which does not include those features.
 
 ## Host it yourself
 
 You can run the same app in Docker. This does not publish a site.
 
 ```bash
-python -m data.download austin san-diego seattle
+python3 -m data.download austin san-diego seattle
 docker compose up --build
 ```
 
@@ -195,7 +239,7 @@ Compose publishes the app only on `127.0.0.1:8501`. Inside the container the pro
 ## Tests
 
 ```bash
-pytest
+python3 -m pytest
 ```
 
-CI runs ruff and black, downloads the three snapshots, then runs pytest.
+CI runs ruff and black, downloads the three snapshots, then runs pytest. The snapshot download is what lets CI check the cleaning counts and that the saved model still reproduces the published holdout. Without the files, those two tests skip and the rest still run.
