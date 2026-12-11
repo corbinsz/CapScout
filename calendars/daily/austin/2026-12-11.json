@@ -1,0 +1,16 @@
+{
+  "city": "austin",
+  "mode": "airbnb_public",
+  "attempted": 309,
+  "succeeded": 286,
+  "missing": 23,
+  "failed": 0,
+  "blocked": false,
+  "block_reason": "",
+  "complete": true,
+  "rows": 104390,
+  "path": "/home/runner/work/_temp/calendars/daily/austin/2026-12-11.csv.gz",
+  "notes": [],
+  "date": "2026-12-11",
+  "max_listings": null
+}
