@@ -1,0 +1,16 @@
+{
+  "city": "seattle",
+  "mode": "airbnb_public",
+  "attempted": 300,
+  "succeeded": 287,
+  "missing": 13,
+  "failed": 0,
+  "blocked": false,
+  "block_reason": "",
+  "complete": true,
+  "rows": 104755,
+  "path": "/home/runner/work/_temp/calendars/daily/seattle/2026-12-17.csv.gz",
+  "notes": [],
+  "date": "2026-12-17",
+  "max_listings": null
+}
