@@ -1,0 +1,53 @@
+{
+  "started_at": "2026-12-24T19:30:32Z",
+  "finished_at": "2026-12-24T20:13:03Z",
+  "mode": "airbnb_public",
+  "blocked": false,
+  "block_reason": "",
+  "delay_seconds": 2.0,
+  "jitter_seconds": 1.0,
+  "cities": {
+    "austin": {
+      "city": "austin",
+      "mode": "airbnb_public",
+      "attempted": 309,
+      "succeeded": 285,
+      "missing": 24,
+      "failed": 0,
+      "blocked": false,
+      "block_reason": "",
+      "complete": true,
+      "rows": 104025,
+      "path": "/home/runner/work/_temp/calendars/daily/austin/2026-12-24.csv.gz",
+      "notes": []
+    },
+    "san-diego": {
+      "city": "san-diego",
+      "mode": "airbnb_public",
+      "attempted": 309,
+      "succeeded": 289,
+      "missing": 20,
+      "failed": 0,
+      "blocked": false,
+      "block_reason": "",
+      "complete": true,
+      "rows": 105485,
+      "path": "/home/runner/work/_temp/calendars/daily/san-diego/2026-12-24.csv.gz",
+      "notes": []
+    },
+    "seattle": {
+      "city": "seattle",
+      "mode": "airbnb_public",
+      "attempted": 300,
+      "succeeded": 286,
+      "missing": 14,
+      "failed": 0,
+      "blocked": false,
+      "block_reason": "",
+      "complete": true,
+      "rows": 104390,
+      "path": "/home/runner/work/_temp/calendars/daily/seattle/2026-12-24.csv.gz",
+      "notes": []
+    }
+  }
+}
